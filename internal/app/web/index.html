@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LanHub</title>
+<meta name="color-scheme" content="light">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%231b1c18'/%3E%3Ccircle cx='11' cy='11' r='3' fill='%23e4502a'/%3E%3Ccircle cx='21' cy='11' r='3' fill='%23e8e2d5'/%3E%3Ccircle cx='11' cy='21' r='3' fill='%23e8e2d5'/%3E%3Ccircle cx='21' cy='21' r='3' fill='%234f8b7d'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header class="masthead">
+  <div class="brand">
+    <div class="seal" aria-hidden="true">
+      <span></span><span></span><span></span><span></span>
+    </div>
+    <div class="titles">
+      <p class="eyebrow" id="subtitle" data-i18n="subtitle">你的局域网，一站直达</p>
+      <h1 id="title">LanHub</h1>
+    </div>
+  </div>
+  <div class="masthead-side">
+    <div class="page-actions">
+      <button class="ghost" id="accessBtn" type="button" hidden>管理权限</button>
+      <button class="ghost language" id="languageBtn" type="button" aria-label="Switch language to English">English</button>
+    </div>
+    <div class="live" aria-live="polite">
+      <span class="live-dot" id="liveDot"></span>
+      <div class="live-text">
+        <span id="summary" data-i18n="checking">正在巡检…</span>
+        <span class="live-sub" id="lastSeen">&nbsp;</span>
+      </div>
+    </div>
+  </div>
+</header>
+
+<section class="controls">
+  <label class="search">
+    <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5"/><path d="M13 13l4 4"/></svg>
+    <input id="q" type="search" placeholder="搜索名称、端口、标签" data-i18n-placeholder="searchPlaceholder" autocomplete="off" spellcheck="false" aria-label="搜索">
+    <kbd>/</kbd>
+  </label>
+  <div class="chips" id="chips" role="tablist" aria-label="分类"></div>
+  <button class="ghost" id="addBtn" type="button" data-i18n="add" hidden>+ 添加</button>
+</section>
+
+<section class="quick-access" id="quickAccess" aria-label="快捷访问" hidden>
+  <span class="quick-label" data-i18n="quickAccess">快捷访问</span>
+  <div class="quick-list" id="quickList"></div>
+</section>
+
+<main class="layout">
+  <nav class="rail" id="rail" aria-label="分类导航"></nav>
+  <div class="stream" id="stream"></div>
+</main>
+
+<p class="empty" id="empty" hidden>没有匹配的入口。按 Esc 清空。</p>
+
+<footer class="foot">
+  <span id="footMeta">LanHub · <span data-i18n="navigation">局域网导航</span></span>
+  <button class="ghost" id="recheck" type="button" data-i18n="recheck" hidden>立即巡检</button>
+</footer>
+
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+<dialog class="editor" id="siteDialog" aria-labelledby="dialogTitle">
+  <form id="siteForm" method="dialog">
+    <h3 id="dialogTitle">添加入口</h3>
+    <label><span data-i18n="name">名称</span><input name="name" required maxlength="200" placeholder="例如 NAS 文件" data-i18n-placeholder="namePlaceholder"></label>
+    <label><span data-i18n="address">地址</span><input name="url" required placeholder="http:// 或 https://" data-i18n-placeholder="urlPlaceholder" spellcheck="false"></label>
+    <label><span data-i18n="description">描述</span><input name="desc" placeholder="一句说明（可选）" data-i18n-placeholder="descPlaceholder"></label>
+    <label><span data-i18n="icon">图标</span><input name="icon" maxlength="16" placeholder="单字符图标（可选）" data-i18n-placeholder="iconPlaceholder"></label>
+    <label><span data-i18n="tags">标签</span><input name="tags" placeholder="逗号分隔（可选）" data-i18n-placeholder="tagsPlaceholder"></label>
+    <label><span data-i18n="group">分类</span><input name="group" id="groupInput" list="groupOptions" required maxlength="200" placeholder="选择或输入新分类" data-i18n-placeholder="groupPlaceholder"><datalist id="groupOptions"></datalist></label>
+    <label class="check"><input type="checkbox" name="monitor" checked> <span data-i18n="monitor">开启在线探测</span></label>
+    <div class="dialog-foot">
+      <button type="button" class="ghost" id="deleteBtn" data-i18n="delete" hidden>删除</button>
+      <button type="button" class="ghost" id="cancelBtn" data-i18n="cancel">取消</button>
+      <button type="submit" class="ghost primary" data-i18n="save">保存</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog class="editor access-editor" id="accessDialog" aria-labelledby="accessTitle">
+  <form id="accessForm">
+    <h3 id="accessTitle" data-i18n="accessTitle">管理权限</h3>
+    <p class="dialog-note" id="accessNote"></p>
+    <label><span data-i18n="accessToken">管理令牌</span><input id="tokenInput" name="token" type="password" autocomplete="off" spellcheck="false" placeholder="输入管理令牌" data-i18n-placeholder="tokenPlaceholder" aria-describedby="tokenHelp accessError"></label>
+    <p class="dialog-note" id="tokenHelp" data-i18n="tokenHelp">令牌仅保存在当前浏览器会话中。</p>
+    <p class="form-error" id="accessError" role="alert" hidden></p>
+    <div class="dialog-foot">
+      <button type="button" class="ghost" id="lockBtn" data-i18n="lock" hidden>退出管理</button>
+      <button type="button" class="ghost" id="accessCancel" data-i18n="cancel">取消</button>
+      <button type="submit" class="ghost primary" id="accessSubmit" data-i18n="unlock">解锁</button>
+    </div>
+  </form>
+</dialog>
+
+<script src="/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,15 @@
+services:
+  lanhub:
+    build: .
+    image: lanhub:local
+    user: "${LANHUB_UID:-1000}:${LANHUB_GID:-1000}"
+    restart: unless-stopped
+    environment:
+      LANHUB_ADDR: 0.0.0.0:8080
+      LANHUB_CONFIG: /data/sites.json
+      LANHUB_ALLOWED_HOSTS: ${LANHUB_ALLOWED_HOSTS:-}
+      LANHUB_TOKEN: ${LANHUB_TOKEN:-}
+    ports:
+      - "127.0.0.1:8080:8080"
+    volumes:
+      - ./data:/data

@@ -1,0 +1,43 @@
+name: Release
+on:
+  push:
+    tags: ['v*']
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version: '1.25.x'
+      - name: Build release archives
+        env:
+          VERSION: ${{ github.ref_name }}
+        run: |
+          set -eu
+          for target in linux/amd64 linux/arm64 darwin/amd64 darwin/arm64 windows/amd64 windows/arm64; do
+            GOOS=${target%/*}
+            GOARCH=${target#*/}
+            export GOOS GOARCH CGO_ENABLED=0
+            suffix=''
+            [ "$GOOS" != windows ] || suffix='.exe'
+            binary="lanhub${suffix}"
+            go build -trimpath -ldflags="-s -w -X github.com/cdle/lanhub/internal/app.Version=${VERSION}" -o "$binary" ./cmd/lanhub
+            archive="lanhub-${VERSION}-${GOOS}-${GOARCH}.tar.gz"
+            if [ "$GOOS" = windows ]; then
+              archive="lanhub-${VERSION}-${GOOS}-${GOARCH}.zip"
+              zip "$archive" "$binary" README.md README.zh-CN.md LICENSE
+            else
+              tar -czf "$archive" "$binary" README.md README.zh-CN.md LICENSE
+            fi
+            rm "$binary"
+          done
+          sha256sum lanhub-*.tar.gz lanhub-*.zip > SHA256SUMS
+      - uses: softprops/action-gh-release@v3
+        with:
+          files: |
+            lanhub-*.tar.gz
+            lanhub-*.zip
+            SHA256SUMS

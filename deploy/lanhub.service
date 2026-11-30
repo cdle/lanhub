@@ -1,0 +1,24 @@
+[Unit]
+Description=LanHub home network directory
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+DynamicUser=yes
+StateDirectory=lanhub
+WorkingDirectory=/var/lib/lanhub
+Environment=LANHUB_ADDR=127.0.0.1:8080
+Environment=LANHUB_CONFIG=/var/lib/lanhub/sites.json
+# Add LANHUB_TOKEN and LANHUB_ALLOWED_HOSTS through a root-owned EnvironmentFile.
+ExecStart=/usr/local/bin/lanhub
+Restart=on-failure
+RestartSec=3
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=read-only
+PrivateTmp=yes
+ReadWritePaths=/var/lib/lanhub
+
+[Install]
+WantedBy=multi-user.target
