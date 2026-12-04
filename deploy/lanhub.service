@@ -1,0 +1,27 @@
+[Unit]
+Description=LanHub service directory
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=simple
+User=lanhub
+Group=lanhub
+WorkingDirectory=/var/lib/lanhub
+EnvironmentFile=-/etc/lanhub/lanhub.env
+ExecStartPre=/usr/local/bin/lanhub -check -config /var/lib/lanhub/sites.json
+ExecStart=/usr/local/bin/lanhub -config /var/lib/lanhub/sites.json
+Restart=on-failure
+RestartSec=3s
+TimeoutStopSec=15s
+UMask=0077
+StateDirectory=lanhub
+StateDirectoryMode=0700
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/lanhub
+
+[Install]
+WantedBy=multi-user.target

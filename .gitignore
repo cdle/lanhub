@@ -1,0 +1,17 @@
+/lanhub
+/lanhub-*
+/sites.json
+/visits.json
+/widgets.json
+/data/
+.env
+.env.*
+!.env.example
+*.log
+.DS_Store
+.lanhub.lock
+bin/
+dist/
+node_modules/
+__pycache__/
+*.pyc

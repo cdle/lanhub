@@ -1,0 +1,16 @@
+.git
+.github
+.env
+.env.*
+!.env.example
+sites.json
+visits.json
+widgets.json
+data/
+artifacts/
+bin/
+dist/
+node_modules/
+**/__pycache__/
+**/*.pyc
+*.log

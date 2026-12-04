@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LanHub</title>
+<meta name="color-scheme" content="light">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%2325382f'/%3E%3Ccircle cx='11' cy='11' r='3' fill='%23d7b17c'/%3E%3Ccircle cx='21' cy='11' r='3' fill='%23e8e2d5'/%3E%3Ccircle cx='11' cy='21' r='3' fill='%23e8e2d5'/%3E%3Ccircle cx='21' cy='21' r='3' fill='%238fba9f'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header class="masthead">
+  <div class="brand">
+    <div class="seal" aria-hidden="true">
+      <span></span><span></span><span></span><span></span>
+    </div>
+    <div class="titles">
+      <p class="eyebrow" id="subtitle" data-i18n="subtitle">你的局域网，一站直达</p>
+      <h1 id="title">LanHub</h1>
+    </div>
+  </div>
+  <div class="masthead-side">
+    <div class="page-actions">
+      <button class="ghost" id="accessBtn" type="button" hidden>管理权限</button>
+      <button class="ghost language" id="languageBtn" type="button" aria-label="Switch language to English">English</button>
+    </div>
+    <div class="live" aria-live="polite">
+      <span class="live-dot" id="liveDot"></span>
+      <div class="live-text">
+        <span id="summary" data-i18n="checking">正在巡检…</span>
+        <span class="live-sub" id="lastSeen">&nbsp;</span>
+      </div>
+    </div>
+  </div>
+</header>
+
+<section class="controls">
+  <label class="search">
+    <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5"/><path d="M13 13l4 4"/></svg>
+    <input id="q" type="search" placeholder="搜索名称、端口、标签" data-i18n-placeholder="searchPlaceholder" autocomplete="off" spellcheck="false" aria-label="搜索">
+    <kbd>/</kbd>
+  </label>
+  <div class="chips" id="chips" role="tablist" aria-label="分类"></div>
+  <button class="ghost" id="addBtn" type="button" data-i18n="add" hidden>+ 添加</button>
+</section>
+
+<section class="quick-access" id="quickAccess" aria-label="快捷访问" hidden>
+  <span class="quick-label" data-i18n="quickAccess">快捷访问</span>
+  <div class="quick-list" id="quickList"></div>
+</section>
+
+<main class="layout">
+  <nav class="rail" id="rail" aria-label="分类导航"></nav>
+  <div class="stream" id="stream"></div>
+</main>
+
+<p class="empty" id="empty" hidden>没有匹配的入口。按 Esc 清空。</p>
+
+<footer class="foot">
+  <span id="footMeta">LanHub · <span data-i18n="navigation">局域网导航</span></span>
+  <button class="ghost" id="recheck" type="button" data-i18n="recheck" hidden>立即巡检</button>
+</footer>
+
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+<dialog class="editor" id="siteDialog" aria-labelledby="dialogTitle">
+  <form id="siteForm" method="dialog">
+    <h3 id="dialogTitle">添加入口</h3>
+    <label><span data-i18n="name">名称</span><input name="name" required maxlength="200" placeholder="例如 NAS 文件" data-i18n-placeholder="namePlaceholder"></label>
+    <label><span data-i18n="address">地址</span><input name="url" required placeholder="http:// 或 https://" data-i18n-placeholder="urlPlaceholder" spellcheck="false"></label>
+    <label><span data-i18n="description">描述</span><input name="desc" placeholder="一句说明（可选）" data-i18n-placeholder="descPlaceholder"></label>
+    <label><span data-i18n="icon">图标</span><input name="icon" maxlength="16" placeholder="单字符图标（可选）" data-i18n-placeholder="iconPlaceholder"></label>
+    <label><span data-i18n="tags">标签</span><input name="tags" placeholder="逗号分隔（可选）" data-i18n-placeholder="tagsPlaceholder"></label>
+    <fieldset class="group-picker"><legend data-i18n="groupsLabel">分类（可多选）</legend><div id="groupChoices"></div><label><span data-i18n="newGroup">新建分类</span><input name="group" id="groupInput" maxlength="200" placeholder="输入新分类名称（可选）" data-i18n-placeholder="groupPlaceholder"></label><p class="dialog-note" data-i18n="groupsHelp">至少选择一个分类；网站资料和信息卡片在所有分类中同步。</p><p class="form-error" id="groupError" role="alert" hidden></p></fieldset>
+    <label class="check"><input type="checkbox" name="monitor" checked> <span data-i18n="monitor">开启在线探测</span></label>
+    <button type="button" class="ghost widget-config-entry" id="widgetConfigBtn" data-i18n="widgetTitle" hidden>信息卡片</button>
+    <div class="dialog-foot">
+      <button type="button" class="ghost icon-btn" id="deleteBtn" title="Delete" aria-label="Delete" hidden></button>
+      <button type="button" class="ghost" id="cancelBtn" data-i18n="cancel">取消</button>
+      <button type="submit" class="ghost primary" data-i18n="save">保存</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog class="editor access-editor" id="accessDialog" aria-labelledby="accessTitle">
+  <form id="accessForm">
+    <h3 id="accessTitle" data-i18n="accessTitle">管理权限</h3>
+    <p class="dialog-note" id="accessNote"></p>
+    <label><span data-i18n="accessToken">管理令牌</span><input id="tokenInput" name="token" type="password" autocomplete="off" spellcheck="false" placeholder="输入管理令牌" data-i18n-placeholder="tokenPlaceholder" aria-describedby="tokenHelp accessError"></label>
+    <p class="dialog-note" id="tokenHelp" data-i18n="tokenHelp">令牌仅保存在当前浏览器会话中。</p>
+    <p class="form-error" id="accessError" role="alert" hidden></p>
+    <div class="dialog-foot">
+      <button type="button" class="ghost" id="lockBtn" data-i18n="lock" hidden>退出管理</button>
+      <button type="button" class="ghost" id="accessCancel" data-i18n="cancel">取消</button>
+      <button type="submit" class="ghost primary" id="accessSubmit" data-i18n="unlock">解锁</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog class="editor widget-editor" id="widgetDialog" aria-labelledby="widgetTitle">
+  <form id="widgetForm">
+    <p class="widget-kicker" id="widgetSiteName"></p>
+    <h3 id="widgetTitle" data-i18n="widgetTitle">信息卡片</h3>
+    <p class="dialog-note" data-i18n="widgetIntro">有前端 WebSocket 连接时，Go 定时采集并推送数据，前端负责渲染。默认 30 秒，最低 1 秒。</p>
+    <label class="check"><input type="checkbox" name="enabled"> <span data-i18n="widgetEnabled">启用信息卡片</span></label>
+    <div class="widget-fields">
+      <label><span data-i18n="widgetLayout">展示方式</span><select name="layout"><option value="metrics" data-i18n="widgetMetrics">指标</option><option value="list" data-i18n="widgetList">列表</option><option value="progress" data-i18n="widgetProgress">进度</option><option value="summary" data-i18n="widgetSummary">文字摘要</option><option value="custom" data-i18n="widgetCustom">自定义界面</option></select></label>
+      <label><span data-i18n="widgetTheme">配色</span><select name="theme"><option value="paper" data-i18n="widgetPaper">纸色</option><option value="ocean" data-i18n="widgetOcean">海蓝</option><option value="night" data-i18n="widgetNight">夜色</option></select></label>
+      <label><span data-i18n="widgetVisibility">可见范围</span><select name="visibility"><option value="private" data-i18n="widgetPrivate">解锁后可见</option><option value="public" data-i18n="widgetPublic">所有访客可见</option></select></label>
+      <label><span data-i18n="widgetInterval">刷新间隔（秒）</span><input type="number" name="interval_seconds" min="1" max="86400" value="30" required></label>
+    </div>
+    <details class="widget-source-details"><summary data-i18n="widgetHeaders">私有请求头</summary><p class="dialog-note" data-i18n="widgetHeaderHelp">填写 JSON 对象。请求头仅用于本站的数据采集，保存在服务端管理配置中。</p><label><span class="sr-only" data-i18n="widgetHeaders">私有请求头</span><textarea name="headers" rows="5" spellcheck="false">{}</textarea></label></details>
+    <label><span data-i18n="widgetScript">后端采集脚本（JavaScript）</span><textarea name="script" rows="9" spellcheck="false" required></textarea></label>
+    <p class="dialog-note" id="widgetScriptHelp" data-i18n="widgetScriptHelp">在后端取数和处理数据，最后调用 emit(data) 把结果交给 Go 推送；前端渲染脚本单独填写。</p>
+    <p class="dialog-note widget-variable-help" data-i18n="widgetVariableHelp">系统变量：${lan_name}、${lan_url}、${lan_delay}、${lan_status}、${lan_group}。采集脚本和界面脚本可直接读取；HTML 文字和属性也可使用占位符。</p>
+    <section class="widget-custom-fields" id="widgetCustomFields" hidden>
+      <h4 data-i18n="widgetCustom">自定义界面</h4>
+      <p class="dialog-note" data-i18n="widgetCustomHelp">在浏览器中用 HTML、CSS 和独立的前端脚本渲染；data 是后端 emit(data) 经 Go 推送的结果，可使用 root、data、site、variables。</p>
+      <label><span data-i18n="widgetTemplate">样式模板</span><select id="widgetTemplate"><option value="aurora" data-i18n="widgetAurora">青绿晨光</option><option value="midnight" data-i18n="widgetMidnight">午夜蓝</option><option value="paper" data-i18n="widgetEditorial">暖纸简报</option></select></label>
+      <button type="button" class="ghost" id="widgetApplyTemplate" data-i18n="widgetApplyTemplate">应用样式模板</button>
+      <p class="dialog-note" data-i18n="widgetTemplateHelp">仅替换下方 HTML、CSS 和界面脚本，采集脚本与私有请求头保持当前设置。保存后生效。</p>
+      <label><span data-i18n="widgetCustomHTML">HTML 结构</span><textarea name="custom_html" rows="6" maxlength="32768" spellcheck="false"></textarea></label>
+      <label><span data-i18n="widgetCustomCSS">CSS 样式</span><textarea name="custom_css" rows="7" maxlength="32768" spellcheck="false"></textarea></label>
+      <label><span data-i18n="widgetCustomJS">前端渲染脚本（JavaScript）</span><textarea name="custom_js" rows="9" maxlength="32768" spellcheck="false"></textarea></label>
+    </section>
+    <p class="form-error" id="widgetError" role="alert" hidden></p>
+    <section class="widget-test-result" id="widgetPreviewSection" hidden><h4 data-i18n="widgetPreview">试运行结果</h4><div id="widgetPreview"></div><details><summary data-i18n="widgetRawData">返回数据</summary><pre id="widgetRawData"></pre></details></section>
+    <div class="dialog-foot"><button type="button" class="ghost" id="widgetTestBtn" data-i18n="widgetTest">试运行</button><button type="button" class="ghost" id="widgetCancel" data-i18n="cancel">取消</button><button type="submit" class="ghost primary" id="widgetSaveBtn" data-i18n="save">保存</button></div>
+  </form>
+</dialog>
+
+<script src="/card-templates.js"></script>
+<script src="/app.js"></script>
+</body>
+</html>

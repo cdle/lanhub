@@ -1,0 +1,48 @@
+{
+  "title": "LanHub",
+  "subtitle": "Your local network, one place",
+  "interval": "30s",
+  "timeout": "3s",
+  "groups": [
+    {
+      "name": "Infrastructure",
+      "icon": "⌂",
+      "sites": [
+        {
+          "id": "router",
+          "name": "Router",
+          "url": "http://router.example.test/",
+          "desc": "Network gateway administration",
+          "tags": ["network", "admin"]
+        },
+        {
+          "id": "storage",
+          "name": "Storage",
+          "url": "https://storage.example.test/",
+          "desc": "Files and backups",
+          "tags": ["files", "backup"]
+        }
+      ]
+    },
+    {
+      "name": "Applications",
+      "sites": [
+        {
+          "id": "media",
+          "name": "Media",
+          "url": "http://media.example.test:8096/",
+          "desc": "Personal media library",
+          "tags": ["video", "audio"],
+          "monitor": false
+        },
+        {
+          "id": "documentation",
+          "name": "Documentation",
+          "url": "https://docs.example.test/",
+          "desc": "Project notes",
+          "tags": ["docs", "notes"]
+        }
+      ]
+    }
+  ]
+}

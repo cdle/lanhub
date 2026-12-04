@@ -1,0 +1,13 @@
+{
+  "name": "lanhub-dev",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "test": "node --check internal/app/web/app.js && node --check internal/app/web/card-templates.js && node --test scripts/project.test.mjs",
+    "test:browser": "node --test scripts/browser.test.mjs scripts/*.browser.test.mjs"
+  },
+  "devDependencies": {
+    "playwright": "1.65.1"
+  }
+}

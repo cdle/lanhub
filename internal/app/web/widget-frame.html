@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LanHub card</title>
+<style>
+  :root { color-scheme: light; font-family: system-ui, sans-serif; color: #263b3c; }
+  html, body { margin: 0; padding: 0; height: 100%; background: transparent; }
+  body { overflow-wrap: anywhere; overflow: hidden; }
+  #widget-root { display: flow-root; min-width: 0; height: 100%; }
+  *, *::before, *::after { box-sizing: border-box; }
+  img { max-width: 100%; height: auto; }
+  .frame-error { margin: 0; padding: 38px 16px 16px; font-size: 12px; line-height: 1.6; }
+  .sortable-surface { touch-action: pan-y; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+</style>
+</head>
+<body>
+<main id="widget-root"></main>
+<script>
+"use strict";
+(() => {
+  const root = document.getElementById("widget-root");
+  let initialized = false, port = null, failed = false, sortIgnoreUntil = 0;
+  let errorText = "Summary temporarily unavailable";
+  const variableNames = ["lan_id", "lan_name", "lan_url", "lan_desc", "lan_icon", "lan_group", "lan_delay", "lan_status", "lan_status_code", "lan_checked_at"];
+  const openSite = () => { if (!failed && Date.now() >= sortIgnoreUntil && navigator.userActivation?.isActive) port?.postMessage({ type: "open-site" }); };
+  const installSortGestures = enabled => {
+    if (!enabled) return;
+    root.classList.add("sortable-surface");
+    let gesture = null;
+    const usable = target => target instanceof Element && !target.closest("button, input, select, textarea, [contenteditable='true']");
+    const send = (phase, x, y) => port?.postMessage({ type: "sort-gesture", phase, id: gesture.id, pointerType: gesture.pointerType, x, y });
+    const finish = (phase, x, y) => {
+      if (!gesture) return;
+      if (gesture.dragging) sortIgnoreUntil = Date.now() + 800;
+      send(phase, x, y);
+      gesture = null;
+    };
+    root.addEventListener("pointerdown", event => {
+      if (!event.isTrusted || event.pointerType !== "mouse" || event.button !== 0 || gesture || !usable(event.target)) return;
+      gesture = { id: event.pointerId, pointerType: "mouse", x: event.clientX, y: event.clientY, dragging: false };
+      root.setPointerCapture(event.pointerId);
+      send("start", event.clientX, event.clientY);
+    });
+    root.addEventListener("pointermove", event => {
+      if (!event.isTrusted || gesture?.pointerType !== "mouse" || gesture.id !== event.pointerId) return;
+      if (Math.hypot(event.clientX - gesture.x, event.clientY - gesture.y) >= 8) gesture.dragging = true;
+      if (gesture.dragging) { event.preventDefault(); send("move", event.clientX, event.clientY); }
+    });
+    root.addEventListener("pointerup", event => {
+      if (!event.isTrusted || gesture?.pointerType !== "mouse" || gesture.id !== event.pointerId) return;
+      if (gesture.dragging) event.preventDefault();
+      finish("end", event.clientX, event.clientY);
+    });
+    root.addEventListener("pointercancel", event => {
+      if (event.isTrusted && gesture?.pointerType === "mouse" && gesture.id === event.pointerId) finish("cancel", event.clientX, event.clientY);
+    });
+    root.addEventListener("dragstart", event => { if (gesture) event.preventDefault(); });
+    root.addEventListener("touchstart", event => {
+      if (!event.isTrusted) return;
+      if (gesture || event.touches.length !== 1) { if (gesture) finish("cancel", gesture.x, gesture.y); return; }
+      if (!usable(event.target)) return;
+      const touch = event.touches[0];
+      gesture = { id: touch.identifier, pointerType: "touch", x: touch.clientX, y: touch.clientY, at: Date.now(), dragging: false };
+      send("start", touch.clientX, touch.clientY);
+    }, { passive: true });
+    root.addEventListener("touchmove", event => {
+      if (!event.isTrusted || gesture?.pointerType !== "touch") return;
+      const touch = Array.from(event.touches).find(touch => touch.identifier === gesture.id);
+      if (!touch || event.touches.length !== 1) { finish("cancel", gesture.x, gesture.y); return; }
+      if (!gesture.dragging && Date.now() - gesture.at < 350) {
+        if (Math.hypot(touch.clientX - gesture.x, touch.clientY - gesture.y) >= 8) finish("cancel", touch.clientX, touch.clientY);
+        return;
+      }
+      if (!event.cancelable) { finish("cancel", touch.clientX, touch.clientY); return; }
+      gesture.dragging = true;
+      event.preventDefault(); send("move", touch.clientX, touch.clientY);
+    }, { passive: false });
+    root.addEventListener("touchend", event => {
+      if (!event.isTrusted || gesture?.pointerType !== "touch") return;
+      const touch = Array.from(event.changedTouches).find(touch => touch.identifier === gesture.id);
+      if (!touch) return;
+      if (Date.now() - gesture.at >= 350) gesture.dragging = true;
+      if (gesture.dragging && event.cancelable) event.preventDefault();
+      finish("end", touch.clientX, touch.clientY);
+    }, { passive: false });
+    root.addEventListener("touchcancel", event => { if (event.isTrusted && gesture?.pointerType === "touch") finish("cancel", gesture.x, gesture.y); });
+    root.addEventListener("contextmenu", event => { if (gesture) event.preventDefault(); });
+  };
+  const fail = () => {
+    if (failed) return;
+    failed = true;
+    const message = document.createElement("p");
+    message.className = "frame-error";
+    message.textContent = errorText;
+    root.replaceChildren(message);
+    port?.postMessage({ type: "error" });
+  };
+  window.addEventListener("error", event => { event.preventDefault(); fail(); });
+  window.addEventListener("unhandledrejection", event => { event.preventDefault(); fail(); });
+  // The host chooses the configured destination; frames cannot select a URL.
+  document.addEventListener("click", event => {
+    if (!(event.target instanceof Element)) return;
+    const link = event.target.closest("a, area, [data-lanhub-open]");
+    if (link) {
+      event.preventDefault();
+      if (event.isTrusted) openSite();
+    } else if (!event.defaultPrevented && event.isTrusted && root.contains(event.target) && !event.target.closest("button, input, select, textarea, [contenteditable='true']")) openSite();
+  });
+  root.addEventListener("keydown", event => {
+    if (event.target === root && event.key === "Enter" && event.isTrusted) { event.preventDefault(); openSite(); }
+  });
+  document.addEventListener("submit", event => event.preventDefault(), true);
+  const interpolate = (htmlRoot, variables) => {
+    const replace = text => text.replace(/\$\{(lan_[a-z_]+)\}/g, (original, key) => Object.hasOwn(variables, key) ? String(variables[key] ?? "") : original);
+    const texts = document.createTreeWalker(htmlRoot, NodeFilter.SHOW_TEXT);
+    while (texts.nextNode()) {
+      const node = texts.currentNode;
+      if (!node.parentElement?.closest("script, style, template")) node.textContent = replace(node.textContent);
+    }
+    const attributes = new Set(["href", "title", "alt", "placeholder", "value", "aria-label", "aria-description"]);
+    for (const node of htmlRoot.querySelectorAll("*")) {
+      if (node.closest("script, style, template")) continue;
+      for (const attribute of Array.from(node.attributes)) {
+        if (attributes.has(attribute.name) || attribute.name.startsWith("data-")) node.setAttribute(attribute.name, replace(attribute.value));
+      }
+    }
+  };
+  const initialize = event => {
+    if (initialized || event.source !== parent || !event.data || event.data.type !== "lanhub-widget-init" || event.ports.length !== 1) return;
+    initialized = true;
+    window.removeEventListener("message", initialize);
+    port = event.ports[0];
+    const value = event.data;
+    installSortGestures(value.sortable === true);
+    if (typeof value.errorText === "string" && value.errorText.length <= 500) errorText = value.errorText;
+    if ([value.html, value.css, value.js].some(part => typeof part !== "string" || part.length > 32768) || !value.data || typeof value.data !== "object" || !value.site || typeof value.site !== "object") { fail(); return; }
+    const site = { id: String(value.site.id || ""), name: String(value.site.name || ""), url: String(value.site.url || "") };
+    const variables = Object.freeze(Object.fromEntries(variableNames.map(name => {
+      const variable = value.variables?.[name];
+      return [name, variable == null ? null : typeof variable === "string" || typeof variable === "number" && Number.isFinite(variable) ? variable : ""];
+    })));
+    const lan = Object.freeze(Object.fromEntries(variableNames.map(name => [name.slice(4), variables[name]])));
+    const style = document.createElement("style");
+    style.textContent = value.css;
+    document.head.append(style);
+    root.innerHTML = value.html;
+    interpolate(root, variables);
+    if (!root.querySelector("a, button, input, select, textarea, [tabindex]")) {
+      root.tabIndex = 0; root.setAttribute("role", "link"); root.setAttribute("aria-label", site.name);
+    }
+    // An inline script executes within this opaque frame. The callback passes
+    // display values through a closure without exposing a host capability.
+    Object.defineProperty(window, "__lanhubRender", { configurable: true, value: render => {
+      delete window.__lanhubRender;
+      try { Promise.resolve(render(root, value.data, site, variables, lan, openSite, ...variableNames.map(name => variables[name]))).catch(fail); }
+      catch { fail(); }
+    } });
+    const script = document.createElement("script");
+    script.textContent = 'window.__lanhubRender(function (root, data, site, variables, lan, openSite, ' + variableNames.join(", ") + ') {\n"use strict";\n' + value.js + '\n});';
+    document.body.append(script);
+    script.remove();
+    delete window.__lanhubRender;
+  };
+  window.addEventListener("message", initialize);
+  parent.postMessage({ type: "lanhub-widget-ready" }, "*");
+})();
+</script>
+</body>
+</html>

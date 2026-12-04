@@ -1,0 +1,17 @@
+# Security
+
+LanHub is intended for trusted private networks. The dashboard and configuration API expose configured service names, addresses, and cached health. Do not put credentials or secret query strings in service URLs. An administrative token protects writes, not the public dashboard.
+
+Without `LANHUB_TOKEN`, administrative HTTP writes are disabled. Public visit recording remains enabled for configured links. Setting a token also protects all HTTP MCP requests. Enable MCP mutation tools only when needed with `-mcp-write`; local stdio write mode trusts the user running the subprocess.
+
+Use TLS at a trusted reverse proxy when carrying tokens across an untrusted network. Add the proxy's public DNS hostname to `LANHUB_ALLOWED_HOSTS`. Preserve the original Host and Origin headers. Restrict dashboard access at the network or reverse-proxy layer when the directory itself is sensitive.
+
+Health checks make server-side HTTP(S) requests to configured addresses and follow a limited number of redirects. Anyone permitted to edit sites can direct those probes toward services reachable by the LanHub process. Only grant write access to trusted operators. TLS verification is enabled by default; `insecure_skip_verify` disables it globally and should only be used deliberately on a trusted network.
+
+Information-card collector scripts and private HTTP headers live in `widgets.json`, separate from dashboard and MCP configuration. Only authenticated HTTP administrators can read or change them. Results are private by default; setting `public: true` publishes the returned JSON and any custom renderer source to all dashboard visitors. Review both before making a card public. Never put credentials in custom HTML, CSS, or JavaScript.
+
+Collectors run trusted administrator JavaScript in Goja with a three-second deadline and two shared worker slots, including previews. Native operations can delay interruption; backtracking regular expressions have a separate approximate 200-millisecond match timeout. The exposed HTTP helpers perform GET requests to the entry's own HTTP(S) origin and reject redirects to other origins. They do not expose a shell, filesystem, environment, or browser token. Built-in layouts render text through text nodes. Optional custom HTML/CSS/JavaScript runs in a separate opaque-origin iframe with browser sandboxing and Content Security Policy restrictions on resource loads and connections. It receives only the cached summary, site display fields, and health snapshot, without access to the parent DOM or administrative token. These restrictions are not a guarantee of complete network isolation: a frame can initiate navigation before the host disposes it. Custom renderers are still trusted administrator code and can consume browser resources, so do not allow untrusted users to edit them. Goja runs inside the LanHub process and has no hard per-script memory limit; it is not a sandbox for hostile collector scripts. Only allow trusted administrators to edit collectors.
+
+One process owns each data directory through an OS file lock. Give that process write access to the directory and protect configuration, visits, and token environment files with appropriate filesystem permissions. Back up data before upgrades.
+
+If you find a vulnerability, use GitHub's private vulnerability reporting feature if enabled. Otherwise open a minimal issue asking the maintainer for a private reporting channel; do not publish exploit details, secrets, or private infrastructure information in a public issue.
